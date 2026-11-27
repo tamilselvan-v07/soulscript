@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoulScript | Discover Your Essence</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <style>
+        .container-quiz {
+            max-width: 650px;
+            width: 90%;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 50px;
+            border-radius: 32px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 40px;
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .question-text {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 35px;
+            line-height: 1.3;
+            letter-spacing: -0.5px;
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .opt-btn {
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            color: white !important;
+            padding: 20px !important;
+            border-radius: 16px !important;
+            cursor: pointer;
+            font-size: 1.1rem !important;
+            font-weight: 400 !important;
+            text-transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .opt-btn:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: var(--primary) !important;
+            transform: scale(1.02) !important;
+        }
+
+        .quote-container {
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            min-height: 80px;
+        }
+
+        #quote-text {
+            font-style: italic;
+            color: #94a3b8;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            animation: fadeIn 1s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .pillar-name {
+            font-size: 3.5rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 15px 0;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .desc {
+            color: #94a3b8;
+            line-height: 1.8;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="orb"></div>
+    <div class="orb-2" style="top: 20%; right: 0;"></div>
+
+    <!-- Navbar -->
+    <div class="navbar d-flex justify-content-between align-items-center px-4">
+        <div>
+            <a href="hom.html">Dashboard</a>
+            <a href="insights.html">Insights</a>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <button onclick="handleLogout()" class="btn btn-outline-danger fw-bold px-4">Exit / Log Out</button>
+        </div>
+    </div>
+
+    <!-- Main Quiz Container -->
+    <div class="main-content container mt-5 mb-5 pt-3 pb-5">
+        <div class="container-quiz glass-panel">
+            <div id="quiz">
+                <div class="progress-container">
+                    <div id="progress-fill"></div>
+                </div>
+                <div class="question-text" id="q-text">Initializing Essence Extraction...</div>
+                <div class="options" id="opt-container"></div>
+
+                <div class="quote-container">
+                    <div id="quote-text">"Your journey begins within."</div>
+                </div>
+            </div>
+
+            <div id="result" style="display: none;" class="animate-fadeIn">
+                <p style="text-transform: uppercase; letter-spacing: 4px; font-size: 0.75rem; color: var(--primary); font-weight: 700;">Manifested Essence</p>
+                <div class="pillar-name" id="p-name"></div>
+                <p class="desc" id="p-desc"></p>
+                <button class="btn-submit w-100 py-3" onclick="location.reload()">Retake the Journey</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const supabaseUrl = 'https://gjaefshvbpnktxddafzo.supabase.co';
+        const supabaseKey = 'sb_publishable_6rfdHAqk6IlXHO2fRBJVCw_uAPLOZlw';
+        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+        let currentUser = null;
+
+        async function initQuiz() {
+            const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+            if (authError || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            showQuestion();
+        }
+
+        const quotes = [
+            "The soul always knows what to do to heal itself.",
+            "Your vision will become clear only when you can look into your own heart.",
+            "Everything you can imagine is real.",
+            "What you seek is seeking you.",
+            "The only journey is the one within.",
+            "Be the master of your own script.",
+            "Wisdom begins in wonder.",
+            "Connect with the rhythm of your own heart.",
+            "Purpose is the reason you journey.",
+            "Vitality is the art of being alive."
+        ];
+
+        const questions = [
+            { q: "Your energy is best recharged by...", 
+              opts: [{t: "Intense movement", p: "Vitality"}, {t: "Silent study", p: "Wisdom"}, {t: "Laughter with friends", p: "Connection"}] },
+            { q: "When you look at the future, you see...", 
+              opts: [{t: "A puzzle to solve", p: "Wisdom"}, {t: "A mountain to climb", p: "Purpose"}, {t: "A story to feel", p: "Resonance"}] },
+            { q: "Which symbol speaks to your soul?", 
+              opts: [{t: "The Flame", p: "Vitality"}, {t: "The Anchor", p: "Connection"}, {t: "The Compass", p: "Purpose"}] },
+            { q: "In a team, you are naturally the...", 
+              opts: [{t: "The Strategist", p: "Wisdom"}, {t: "The Motivator", p: "Vitality"}, {t: "The Mediator", p: "Connection"}] },
+            { q: "Your greatest fear is...", 
+              opts: [{t: "Wasted potential", p: "Purpose"}, {t: "Being misunderstood", p: "Resonance"}, {t: "Losing independence", p: "Vitality"}] },
+            { q: "Pick your preferred landscape:", 
+              opts: [{t: "Ocean Cliffs", p: "Resonance"}, {t: "Dense Library", p: "Wisdom"}, {t: "Shared Campfire", p: "Connection"}] },
+            { q: "What defines success to you?", 
+              opts: [{t: "Influence & Legacy", p: "Purpose"}, {t: "Inner Peace", p: "Wisdom"}, {t: "Strong Bonds", p: "Connection"}] },
+            { q: "When someone is upset, you...", 
+              opts: [{t: "Fix the problem", p: "Vitality"}, {t: "Listen deeply", p: "Resonance"}, {t: "Remind them they aren't alone", p: "Connection"}] },
+            { q: "Your mind is most often...", 
+              opts: [{t: "Analyzing patterns", p: "Wisdom"}, {t: "Creating visions", p: "Purpose"}, {t: "Feeling rhythms", p: "Resonance"}] },
+            { q: "Life is meant to be...", 
+              opts: [{t: "Conquered", p: "Vitality"}, {t: "Understood", p: "Wisdom"}, {t: "Experienced", p: "Resonance"}] }
+        ];
+
+        const pillars = {
+            "Vitality": "You are the primal spark. Your script is written in grit and physical transformation.",
+            "Wisdom": "You are the quiet observer. Your script is woven from logic and deep insight.",
+            "Resonance": "You are the artist of emotion. Your script is composed of empathy and internal harmony.",
+            "Connection": "You are the vital thread. Your script is defined by the bridges you build between souls.",
+            "Purpose": "You are the architect of destiny. Your script is carved by clear vision and legacy."
+        };
+
+        let current = 0;
+        let scores = { Vitality: 0, Wisdom: 0, Resonance: 0, Connection: 0, Purpose: 0 };
+
+        function showQuestion() {
+            const item = questions[current];
+            document.getElementById('progress-fill').style.width = ((current + 1) / questions.length * 100) + "%";
+            document.getElementById('q-text').innerText = item.q;
+            
+            const quoteEl = document.getElementById('quote-text');
+            quoteEl.style.animation = 'none';
+            quoteEl.offsetHeight; 
+            quoteEl.style.animation = 'fadeIn 1s forwards';
+            quoteEl.innerText = `"${quotes[current]}"`;
+
+            const container = document.getElementById('opt-container');
+            container.innerHTML = "";
+            
+            item.opts.forEach(o => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn btn';
+                btn.innerText = o.t;
+                btn.onclick = () => {
+                    scores[o.p]++;
+                    current++;
+                    if(current < questions.length) showQuestion(); else showResult();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function showResult() {
+            document.getElementById('quiz').style.display = 'none';
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            
+            const winner = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+            document.getElementById('p-name').innerText = winner;
+            document.getElementById('p-desc').innerText = pillars[winner];
+        }
+
+        async function handleLogout() {
+            if(confirm("Exit SoulScript Identity?")) {
+                await supabaseClient.auth.signOut();
+                window.location.href = 'index.html';
+            }
+        }
+
+        window.handleLogout = handleLogout;
+        initQuiz();
+    </script>
+</body>
+
+</html>
